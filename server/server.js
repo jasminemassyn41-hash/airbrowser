@@ -15,31 +15,32 @@ app.get("/", (req, res) => {
 });
 
 app.post("/session", async (req, res) => {
-  let browser;
-
   try {
     const session = await bb.sessions.create({
-      projectId: process.env.BROWSERBASE_PROJECT_ID
+      region: "ap-southeast-1"
     });
 
-    browser = await chromium.connectOverCDP(session.connectUrl);
+    const browser = await chromium.connectOverCDP(
+      session.connectUrl
+    );
 
     const page = browser.contexts()[0].pages()[0];
 
     await page.goto("https://www.google.com");
 
+    const debug = await bb.sessions.debug(session.id);
+
     res.json({
       status: "success",
       sessionId: session.id,
-      title: await page.title(),
-      url: page.url()
+      liveViewUrl: debug.debuggerFullscreenUrl
     });
 
   } catch (error) {
     console.error(error);
     res.status(500).json({
       status: "error",
-      message: "Could not start browser session"
+      message: "Browser session failed"
     });
   }
 });
