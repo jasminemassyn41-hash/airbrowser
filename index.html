@@ -3,57 +3,93 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#101827">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AirBrowser</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#0b1220;color:#f4f7fb;font-family:Arial,sans-serif}
-header{padding:20px;background:#111c2e;border-bottom:1px solid #293952}
-h2{margin:0;color:#72d6c2}
-p{color:#9aabc2}
-main{padding:22px;max-width:700px;margin:auto}
-input{width:100%;padding:15px;border-radius:12px;border:1px solid #40516b;background:#17243a;color:white;font-size:16px}
-button{padding:12px;border:0;border-radius:10px;background:#72d6c2;color:#09201d;font-weight:bold}
-.search{display:flex;gap:8px}
-.search button{min-width:65px}
-.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:15px}
-.tile{background:#17243a;color:white;border:1px solid #293952;padding:20px;border-radius:12px;text-align:left}
-small{display:block;color:#9aabc2;margin-top:5px}
-.notice{font-size:12px;line-height:1.5;margin-top:25px;color:#9aabc2}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #101114;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+header {
+  padding: 20px;
+  font-size: 25px;
+  font-weight: bold;
+}
+.bar {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+}
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid #444;
+  background: #22252b;
+  color: white;
+}
+button {
+  padding: 13px;
+  border: 0;
+  border-radius: 10px;
+  background: #83aaff;
+  color: #101114;
+  font-weight: bold;
+}
+#status {
+  padding: 12px;
+  color: #aaa;
+}
+#view {
+  width: 100%;
+  height: 65vh;
+  border: 0;
+  background: white;
+}
 </style>
 </head>
 <body>
-<header>
-<h2>✈ AirBrowser</h2>
-<p>Your web, taking off.</p>
-</header>
-<main>
-<h1>Welcome aboard.</h1>
-<p>Search the web or enter a website address.</p>
-<div class="search">
-<input id="address" placeholder="Search or enter URL">
-<button onclick="go()">Go</button>
+<header>✈ AirBrowser</header>
+
+<div class="bar">
+  <input id="address" placeholder="Enter a website..." value="https://www.google.com">
+  <button onclick="openBrowser()">GO</button>
 </div>
-<h3>Quick access</h3>
-<div class="tiles">
-<button class="tile" onclick="openSite('https://www.google.com')">Google<small>Search</small></button>
-<button class="tile" onclick="openSite('https://www.youtube.com')">YouTube<small>Video</small></button>
-<button class="tile" onclick="openSite('https://www.wikipedia.org')">Wikipedia<small>Knowledge</small></button>
-<button class="tile" onclick="openSite('https://www.bbc.com')">BBC<small>News</small></button>
-</div>
-<div class="notice">AirBrowser prototype 0.1. Remote browser connection is coming next.</div>
-</main>
+
+<div id="status">Ready to connect.</div>
+<iframe id="view" allow="fullscreen"></iframe>
+
 <script>
-function openSite(url){window.open(url,'_blank')}
-function go(){
-let v=document.getElementById('address').value.trim();
-if(!v)return;
-if(!v.includes(' ')&&!v.includes('://')&&v.includes('.'))v='https://'+v;
-else if(!v.includes('://'))v='https://www.google.com/search?q='+encodeURIComponent(v);
-window.open(v,'_blank');
+const SERVER = "PASTE_YOUR_RENDER_URL_HERE";
+
+async function openBrowser() {
+  const status = document.getElementById("status");
+  const address = document.getElementById("address").value;
+  const view = document.getElementById("view");
+
+  status.textContent = "Starting remote browser...";
+
+  try {
+    const response = await fetch(SERVER + "/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: address })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) throw new Error(data.message);
+
+    view.src = data.liveViewUrl;
+    status.textContent = "Remote browser connected!";
+  } catch (error) {
+    status.textContent = "Connection failed: " + error.message;
+  }
 }
-document.getElementById('address').addEventListener('keydown',e=>{if(e.key==='Enter')go()});
 </script>
 </body>
 </html>
