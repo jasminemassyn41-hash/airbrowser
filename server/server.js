@@ -39,7 +39,19 @@ app.post("/session", async (req, res) => {
 
     const page = browser.contexts()[0].pages()[0];
 
-    await page.goto("https://www.google.com");
+    let url = req.body.url || "https://www.google.com";
+
+if (!/^https?:\/\//i.test(url)) {
+  url = "https://" + url;
+}
+
+const parsedUrl = new URL(url);
+
+if (!["http:", "https:"].includes(parsedUrl.protocol)) {
+  throw new Error("Invalid website address");
+}
+
+await page.goto(parsedUrl.href);
 
     const debug = await bb.sessions.debug(session.id);
 
