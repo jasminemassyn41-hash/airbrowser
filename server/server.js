@@ -4,6 +4,19 @@ import { Browserbase } from "@browserbasehq/sdk";
 import { chromium } from "playwright-core";
 
 const app = express();
+
+app.use((req, res, next) => {
+  res.header("Access-Control-Allow-Origin", "*");
+  res.header("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.header("Access-Control-Allow-Headers", "Content-Type");
+
+  if (req.method === "OPTIONS") {
+    return res.sendStatus(204);
+  }
+
+  next();
+});
+
 app.use(express.json());
 
 const bb = new Browserbase({
@@ -38,9 +51,10 @@ app.post("/session", async (req, res) => {
 
   } catch (error) {
     console.error(error);
+
     res.status(500).json({
       status: "error",
-      message: "Browser session failed"
+      message: "Could not start browser session"
     });
   }
 });
