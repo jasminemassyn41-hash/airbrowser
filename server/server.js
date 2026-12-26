@@ -6,14 +6,13 @@ import { chromium } from "playwright-core";
 const app = express();
 
 app.use((req, res, next) => {
-  res.header("Access-Control-Allow-Origin", "*");
-  res.header("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.header("Access-Control-Allow-Headers", "Content-Type");
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 
   if (req.method === "OPTIONS") {
     return res.sendStatus(204);
   }
-
   next();
 });
 
@@ -28,45 +27,47 @@ app.get("/", (req, res) => {
 });
 
 app.post("/session", async (req, res) => {
+  let browser;
+
   try {
+    let url = req.body.url || "https://www.google.com";
+
+    if (!/^https?:\/\//i.test(url)) {
+      url = "https://" + url;
+    }
+
+    const parsed = new URL(url);
+
+    if (!["http:", "https:"].includes(parsed.protocol)) {
+      throw new Error("Invalid website address");
+    }
+
     const session = await bb.sessions.create({
       region: "ap-southeast-1"
     });
 
-    const browser = await chromium.connectOverCDP(
-      session.connectUrl
-    );
+    browser = await chromium.connectOverCDP(session.connectUrl);
 
     const page = browser.contexts()[0].pages()[0];
 
-    let url = req.body.url || "https://www.google.com";
-
-if (!/^https?:\/\//i.test(url)) {
-  url = "https://" + url;
-}
-
-const parsedUrl = new URL(url);
-
-if (!["http:", "https:"].includes(parsedUrl.protocol)) {
-  throw new Error("Invalid website address");
-}
-
-await page.goto(parsedUrl.href);
+    await page.goto(parsed.href, {
+      waitUntil: "domcontentloaded"
+    });
 
     const debug = await bb.sessions.debug(session.id);
 
     res.json({
       status: "success",
       sessionId: session.id,
-      liveViewUrl: debug.debuggerFullscreenUrl
+      liveViewUrl: debug.debuggerUrl
     });
 
   } catch (error) {
-    console.error(error);
+    console.error("AirBrowser error:", error);
 
     res.status(500).json({
       status: "error",
-      message: "Could not start browser session"
+      message: error.message
     });
   }
 });
